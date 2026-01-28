@@ -1,85 +1,128 @@
 import streamlit as st
 import numpy as np
+import pandas as pd
 import joblib
 import os
-import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 
-# -------------------------------------------------
-# PAGE CONFIG
-# -------------------------------------------------
+# =====================================================
+# PAGE CONFIGURATION
+# =====================================================
 st.set_page_config(
     page_title="AI Early Learning Diagnostic System",
-    layout="wide"
+    layout="wide",
 )
 
-st.title("🧠 AI-Based Early Learning Diagnostic System")
-st.write(
-    "Early detection of learning difficulties in children aged **6–10 years** "
-    "using machine learning for timely and personalized intervention."
-)
+st.title("🧠 AI-Driven Early Learning Diagnostic & Intervention System")
 
-# -------------------------------------------------
-# HELPER FUNCTIONS
-# -------------------------------------------------
+st.markdown("""
+This application uses **machine learning** to **identify early learning risk levels**
+in children (ages **6–10**) based on cognitive and behavioral indicators.
 
+🎯 **Outcome Objective**
+- Detect learning risk early
+- Enable timely intervention
+- Support parents, teachers, and educators with data-driven insights
+""")
+
+st.markdown("---")
+
+# =====================================================
+# DOMAIN CONTEXT
+# =====================================================
+st.subheader("📌 What Does This System Evaluate?")
+
+st.markdown("""
+The model evaluates **four critical developmental dimensions**:
+
+| Dimension | What it Measures |
+|--------|----------------|
+| 🧠 Attention | Ability to focus, concentrate, and stay engaged |
+| 🧩 Memory | Retention, recall, and information processing |
+| 🗣 Language | Speech clarity, comprehension, and expression |
+| 🤝 Social | Emotional regulation and peer interaction |
+
+Each score ranges from **0 (very weak)** to **100 (very strong)**.
+""")
+
+# =====================================================
+# INTERPRETATION UTILITIES
+# =====================================================
 def risk_label_to_text(label):
     return {
-        0: "Low Risk",
-        1: "Moderate Risk",
-        2: "High Risk"
-    }.get(label, "Unknown")
+        0: "Low Learning Risk",
+        1: "Moderate Learning Risk",
+        2: "High Learning Risk"
+    }[label]
 
 
 def intervention_suggestions(level):
     if level == 0:
         return [
-            "Maintain current learning routines and encourage curiosity",
-            "Provide balanced academic and play-based activities",
-            "Continue periodic progress monitoring"
+            "Continue age-appropriate learning activities",
+            "Encourage curiosity and exploration",
+            "Maintain regular academic monitoring"
         ]
     elif level == 1:
         return [
-            "Introduce structured learning schedules",
-            "Use visual, audio, and interactive learning tools",
-            "Monitor progress weekly with guided support"
+            "Introduce structured daily study routines",
+            "Use multi-sensory learning materials",
+            "Provide guided practice and feedback"
         ]
     else:
         return [
-            "Immediate personalized learning intervention recommended",
+            "Immediate individualized learning intervention required",
             "Consult a child psychologist or special educator",
-            "Implement daily guided learning and behavioral support"
+            "Implement intensive skill-focused training programs"
         ]
 
-# -------------------------------------------------
-# MODEL HANDLING (CRITICAL FIX)
-# -------------------------------------------------
 
+def outcome_explanation(level):
+    if level == 0:
+        return (
+            "The child demonstrates **healthy cognitive development**. "
+            "Current learning strategies are effective."
+        )
+    elif level == 1:
+        return (
+            "The child shows **early warning signs** that may impact future learning. "
+            "Targeted intervention at this stage can significantly improve outcomes."
+        )
+    else:
+        return (
+            "The child is at **high risk of learning difficulties**. "
+            "Without immediate intervention, academic and emotional challenges may escalate."
+        )
+
+# =====================================================
+# MODEL HANDLING (FAIL-SAFE)
+# =====================================================
 MODEL_PATH = "models/early_learning_model.pkl"
 
 def train_fallback_model():
     np.random.seed(42)
 
     data = pd.DataFrame({
-        "attention": np.random.randint(40, 100, 300),
-        "memory": np.random.randint(40, 100, 300),
-        "language": np.random.randint(40, 100, 300),
-        "social": np.random.randint(40, 100, 300),
+        "attention": np.random.randint(40, 100, 400),
+        "memory": np.random.randint(40, 100, 400),
+        "language": np.random.randint(40, 100, 400),
+        "social": np.random.randint(40, 100, 400),
     })
 
     data["risk"] = np.where(
-        data.mean(axis=1) > 75, 0,
-        np.where(data.mean(axis=1) > 55, 1, 2)
+        data.mean(axis=1) >= 75, 0,
+        np.where(data.mean(axis=1) >= 55, 1, 2)
     )
 
     X = data.drop("risk", axis=1)
     y = data["risk"]
 
     model = RandomForestClassifier(
-        n_estimators=150,
-        max_depth=6,
+        n_estimators=200,
+        max_depth=7,
         random_state=42
     )
+
     model.fit(X, y)
 
     os.makedirs("models", exist_ok=True)
@@ -92,38 +135,41 @@ def train_fallback_model():
 def load_model():
     if os.path.exists(MODEL_PATH):
         return joblib.load(MODEL_PATH)
-    else:
-        return train_fallback_model()
+    return train_fallback_model()
 
 
 model = load_model()
 
-# -------------------------------------------------
+# =====================================================
 # INPUT SECTION
-# -------------------------------------------------
+# =====================================================
+st.subheader("🧪 Cognitive Skill Assessment")
 
-st.subheader("📊 Child Skill Assessment Input")
+st.markdown("""
+Provide standardized assessment scores based on observation,
+tests, or educator evaluations.
+""")
 
 col1, col2 = st.columns(2)
 
 with col1:
-    attention = st.slider("Attention & Focus Score", 0, 100, 70)
-    memory = st.slider("Memory & Recall Score", 0, 100, 70)
+    attention = st.slider("🧠 Attention & Focus", 0, 100, 70)
+    memory = st.slider("🧩 Memory & Recall", 0, 100, 70)
 
 with col2:
-    language = st.slider("Speech & Language Score", 0, 100, 70)
-    social = st.slider("Emotional & Social Skill Score", 0, 100, 70)
+    language = st.slider("🗣 Speech & Language", 0, 100, 70)
+    social = st.slider("🤝 Social & Emotional Skills", 0, 100, 70)
 
-# -------------------------------------------------
-# PREDICTION
-# -------------------------------------------------
+# =====================================================
+# PREDICTION & INSIGHTS
+# =====================================================
+st.markdown("---")
 
-if st.button("🔍 Analyze Learning Risk"):
-    features = np.array([[attention, memory, language, social]])
-    prediction = model.predict(features)[0]
+if st.button("🔍 Run Learning Risk Analysis"):
+    input_data = np.array([[attention, memory, language, social]])
+    prediction = model.predict(input_data)[0]
 
-    st.markdown("---")
-    st.subheader("📌 Diagnostic Outcome")
+    st.subheader("📊 Diagnostic Outcome")
 
     risk_text = risk_label_to_text(prediction)
 
@@ -134,16 +180,28 @@ if st.button("🔍 Analyze Learning Risk"):
     else:
         st.error(f"🔴 **Risk Level:** {risk_text}")
 
-    st.subheader("🛠 Personalized Intervention Recommendations")
-    for tip in intervention_suggestions(prediction):
-        st.write(f"• {tip}")
+    st.markdown("### 📘 Interpretation")
+    st.write(outcome_explanation(prediction))
 
-# -------------------------------------------------
+    st.markdown("### 🛠 Recommended Interventions")
+    for rec in intervention_suggestions(prediction):
+        st.write(f"• {rec}")
+
+    st.markdown("### 📈 Model Insight")
+    st.markdown("""
+    The prediction is generated using an **ensemble decision model**
+    that evaluates interactions between all four skill dimensions.
+    
+    Balanced development across dimensions significantly lowers risk,
+    while persistent weakness in any single dimension increases vulnerability.
+    """)
+
+# =====================================================
 # FOOTER
-# -------------------------------------------------
-
+# =====================================================
 st.markdown("---")
-st.caption(
-    "⚠️ This AI system is a decision-support tool and does not replace "
-    "professional clinical or educational assessment."
-)
+st.caption("""
+⚠️ **Disclaimer**  
+This AI system is a **decision-support tool**.  
+It does **not replace professional psychological or educational diagnosis**.
+""")
