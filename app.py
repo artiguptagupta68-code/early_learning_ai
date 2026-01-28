@@ -80,19 +80,27 @@ def intervention_suggestions(level):
 def outcome_explanation(level):
     if level == 0:
         return (
-            "The child demonstrates **healthy cognitive development**. "
-            "Current learning strategies are effective."
+            "The child demonstrates healthy cognitive development across key learning domains. "
+            "Current learning strategies are effective and should be continued with regular monitoring."
         )
+
     elif level == 1:
         return (
-            "The child shows **early warning signs** that may impact future learning. "
-            "Targeted intervention at this stage can significantly improve outcomes."
+            "The child shows early signs of learning vulnerability, indicating mild to moderate gaps "
+            "in one or more developmental areas. Targeted intervention at this stage can significantly "
+            "improve academic performance and prevent long-term challenges."
         )
+
     else:
         return (
-            "The child is at **high risk of learning difficulties**. "
-            "Without immediate intervention, academic and emotional challenges may escalate."
+            "The assessment indicates a high risk of learning difficulties. This suggests that core "
+            "developmental areas such as attention, memory, language, or social-emotional skills are "
+            "significantly below age expectations. Without timely intervention, these challenges may "
+            "intensify, leading to academic underachievement and emotional distress. Immediate, "
+            "structured support and professional evaluation are strongly recommended to improve "
+            "learning outcomes and overall well-being."
         )
+
 
 # =====================================================
 # MODEL HANDLING (FAIL-SAFE)
